@@ -1,0 +1,50 @@
+{
+  "name": "mandy-viva-desktop",
+  "version": "1.0.1",
+  "description": "Mandy Viva — Assistente pessoal para Windows fora das IDEs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prebuild": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('extensao-src',{recursive:true,force:true});fs.cpSync(p.join('..','extensao','src'),'extensao-src',{recursive:true});\"",
+    "build": "electron-builder --win"
+  },
+  "dependencies": {
+    "msedge-tts": "^2.1.1"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.mandyviva.app",
+    "productName": "Mandy Viva",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "store.js",
+      "renderer.html",
+      "assets/**",
+      "extensao-src/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../extensao/media",
+        "to": "media"
+      },
+      {
+        "from": "../prompt-mandy.md",
+        "to": "prompt-mandy.md"
+      }
+    ],
+    "win": {
+      "icon": "assets/mandy.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    }
+  }
+}

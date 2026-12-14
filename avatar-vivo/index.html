@@ -37,15 +37,16 @@ const VARIAVEIS = {
 };
 const ESTADOS = {idle:'assets/idle.mp4',working:'assets/working.mp4',making_something:'assets/making.mp4',milestone_level_up:'assets/celebrando.mp4',waking:'assets/waking.mp4',connecting:'assets/idle.mp4',waiting_for_subagents:'assets/working.mp4'};
 // Biquíni original (oncinha azul-esverdeada, acabamento rosa-choque) por estado:
-const BIQUINI = {idle:'../figurinhas/provocante-bancada.png', milestone_level_up:'../figurinhas/animada-biquini.png'};
+const BIQUINI = {idle:'assets/biquini-idle.mp4',working:'assets/biquini-working.mp4',making_something:'assets/biquini-making.mp4',milestone_level_up:'assets/biquini-celebrando.mp4',waking:'assets/biquini-waking.mp4',connecting:'assets/biquini-idle.mp4',waiting_for_subagents:'assets/biquini-working.mp4'};
 
 const video=document.getElementById('mandy-video'), foto=document.getElementById('mandy-foto'),
       rotulo=document.getElementById('estado'), caixa=document.getElementById('botoes');
 
 function decidirFigurino(){
   const v=VARIAVEIS;
+  const limite = typeof v.temperatura_limite_celsius === 'number' ? v.temperatura_limite_celsius : 28;
   const calor = v.momento_quente === true
-    || (typeof v.temperatura_atual_celsius==='number' && v.temperatura_atual_celsius >= v.temperatura_limite_celsius)
+    || (typeof v.temperatura_atual_celsius==='number' && v.temperatura_atual_celsius >= limite)
     || v.ensolarado === true;
   v.figurino_atual = calor ? 'biquini' : 'comportado';
   return v.figurino_atual;
@@ -53,9 +54,10 @@ function decidirFigurino(){
 function render(){
   decidirFigurino();
   const estado=VARIAVEIS.estado_atual;
-  const fotoBiquini = VARIAVEIS.figurino_atual==='biquini' ? BIQUINI[estado] : null;
-  if(fotoBiquini){ foto.src=fotoBiquini; foto.style.display='block'; video.style.display='none'; }
-  else { video.src=ESTADOS[estado]||ESTADOS.idle; video.style.display='block'; foto.style.display='none'; video.play().catch(()=>{}); }
+  const midia = VARIAVEIS.figurino_atual==='biquini' ? (BIQUINI[estado] || ESTADOS[estado]) : ESTADOS[estado];
+  const src = midia || ESTADOS.idle;
+  if(/\.(png|jpe?g|webp)$/i.test(src)){ foto.src=src; foto.style.display='block'; video.style.display='none'; }
+  else { video.src=src; video.style.display='block'; foto.style.display='none'; video.play().catch(()=>{}); }
   rotulo.textContent='Mandy: '+estado+' · '+(VARIAVEIS.figurino_atual==='biquini'?'biquíni original ☀️':'comportada')
     +(typeof VARIAVEIS.temperatura_atual_celsius==='number' ? ' · '+VARIAVEIS.temperatura_atual_celsius+'°C' : '');
   [...caixa.children].forEach(b=>b.classList.toggle('ativo',b.dataset.estado===estado));

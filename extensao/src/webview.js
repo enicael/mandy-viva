@@ -511,9 +511,14 @@ async function tocarViaWebAudio(bytes) {
   if (audioCtx.state === 'suspended') await audioCtx.resume();
   const decoded = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
   const src = audioCtx.createBufferSource();
+  const gain = audioCtx.createGain();
+  const now = audioCtx.currentTime;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(1.0, now + 0.025);
   src.buffer = decoded;
-  src.connect(audioCtx.destination);
-  src.start(0);
+  src.connect(gain);
+  gain.connect(audioCtx.destination);
+  src.start(now);
   audioSource = src;
 }
 

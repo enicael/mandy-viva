@@ -242,7 +242,7 @@
   "name": "mandy-viva",
   "publisher": "mandy-viva",
   "repository": "https://github.com/enicael/mandy-viva",
-  "version": "0.10.2",
+  "version": "0.10.3",
   "scripts": {
     "test": "node --test test/*.test.js",
     "package": "npx @vscode/vsce package"
