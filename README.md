@@ -4,6 +4,7 @@ Sua copiloto animada no editor: avatar vivo na barra lateral do VS Code / Antigr
 
 ## O que tem aqui
 - `extensao/` — extensão padrão (.vsix) para VS Code e Antigravity: avatar animado por estado, chat com voz opcional, clima real decidindo o figurino
+- `skills/` + `skills-catalogo.md` — 81 skills carregadas progressivamente pela extensão e pelo app desktop conforme o pedido
 - `desktop/` — app Windows (Electron) da Mandy Viva: janela própria, animação de entrada, menu de IAs, voz neural
 - `avatar-vivo/` — protótipo web do avatar (roda em qualquer navegador/webview)
 - `figurinhas/` — reações da Mandy

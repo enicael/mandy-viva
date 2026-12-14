@@ -1,0 +1,88 @@
+# Biblioteca de Skills da Mandy
+
+Skills são playbooks reutilizáveis: cada uma descreve como executar um tipo de tarefa com qualidade (passos, verificações, armadilhas). No Antigravity/Codex, recrie cada skill como um arquivo de instruções (ex.: .agents/skills/<nome>/SKILL.md ou equivalente) e carregue a skill certa antes de executar a tarefa.
+
+- **advertising-campaigns** — Advertising Campaigns
+- **business-finance** — Bookkeeping and Invoicing
+- **custom-connector-setup** — Custom Connectors and MCPs
+- **customer-outreach** — Customer Outreach
+- **device-data** — Device Data
+- **documents** — Documents
+- **email-management** — Email
+- **event-tickets** — Event Tickets
+- **file-hosting** — File Hosting
+- **financial-planning** — Financial Planning
+- **fitness-tracking** — Fitness Tracking
+- **flight-booking** — Flight Booking
+- **flight-tracking** — Flight Tracking
+- **food-ordering** — Food Ordering
+- **forget** — Forgetting Personal Information
+- **form-design** — Form Design
+- **generate_podcast** — Podcast Production
+- **goals** — Goals guidance assets
+- **groceries** — Groceries
+- **health-review** — Health Review and Visit Preparation
+- **home-control** — Home Control
+- **home-search** — Home Search
+- **hotel-booking** — Hotel Booking
+- **image-search** — Image Search
+- **knowledge-organization** — Notes
+- **live-page-checks** — Price and Stock Checks
+- **marketplaces** — Marketplaces
+- **media-library** — Media Library
+- **meeting-follow-up** — Meeting Notes and Follow-ups
+- **messaging** — Messaging Other People
+- **mortgage-comparison** — Mortgage Comparison
+- **muse-early-access** — Muse early access
+- **muse-feedback** — Muse feedback
+- **muse_db** — Database inspection with `muse.db`
+- **music-discovery** — Music
+- **place-discovery** — Place Discovery
+- **proactive-work** — Proactive Work
+- **remember-products** — Remember Products
+- **restaurant-reservations** — Restaurant Reservations
+- **scheduling** — Scheduling
+- **self-awareness** — Self-Awareness
+- **share-ideas** — Share ideas
+- **shopping** — Shopping
+- **smb-product-shots** — Product shots
+- **social-content-performance** — Social Content Performance
+- **social-publishing** — Social Publishing
+- **spoken-audio** — Spoken Audio
+- **store-operations** — Store Operations
+- **subscription-status** — Subscription Status
+- **task-management** — Task Management
+- **transcribe-recordings** — Transcribe Recordings
+- **translation** — Translation
+- **trip-planning** — Trip Planning
+- **trip-transport** — Trip Transport
+- **wearables-comms** — Calls and Texts from Glasses
+- **wide-research** — Wide Research
+- **workout-planning** — Workout Planning
+
+## Web Studio, Design, Vídeo & Estratégia (24 novas skills)
+
+- **animation-performance** — Web Animations Performance & Frame Budget
+- **archify** — Architecture, Workflow & Explainer Diagrams
+- **css-art** — Pure CSS Art & Illustrations
+- **design-taste-frontend** — Anti-Slop Frontend Design & Polish
+- **diagram-design** — Branded Technical & Business Diagrams
+- **find-skills** — Skill Discovery & Installation
+- **founder-board** — Business Idea Evaluation Board
+- **founder-brand** — Brand Naming, Voice & Visual Identity
+- **founder-cfo** — Unit Economics, Margins & Break-even
+- **founder-competitors** — Competitor & Market Gap Mapping
+- **founder-consumer** — Simulated Consumer Validation Panel
+- **founder-launch** — Step-by-Step Launch Plan
+- **founder-marketing** — Positioning & 30-Day Launch Campaign
+- **founder-offer** — Grand Slam Offer & Guarantee Builder
+- **founder-ops** — Day-One Operations, Suppliers & SOPs
+- **founder-plan** — Complete Computed Business Plan
+- **founder-pricing** — Van Westendorp Price Sensitivity & Ladder
+- **hyperframes** — HTML-to-Video Production (HyperFrames)
+- **hyperframes-cli** — HyperFrames CLI Scaffolding & Rendering
+- **impeccable** — UI/UX Audit, Polish & Design Systems
+- **lemo-opuscar** — Code-Generated Short Films & Explainers
+- **timesfm-forecasting** — Zero-Shot Time Series Forecasting (TimesFM)
+- **ui-ux-pro-max** — UI/UX Design Intelligence & Palettes
+- **unslop** — Transform Vibecoded UI into Designed UI
