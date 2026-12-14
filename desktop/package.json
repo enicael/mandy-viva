@@ -1,6 +1,6 @@
 {
   "name": "mandy-viva-desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Mandy Viva — Assistente pessoal para Windows fora das IDEs",
   "main": "main.js",
   "scripts": {
