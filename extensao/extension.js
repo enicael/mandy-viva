@@ -54,7 +54,14 @@ window.addEventListener('message',e=>{
   if(e.data&&e.data.type==='mandy-resposta'){
     const p=document.getElementById('pensando');if(p)p.remove();
     bolha(e.data.texto,'ela');
-    if(falar&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(e.data.texto);u.lang='pt-BR';speechSynthesis.speak(u);}
+    if(falar&&window.speechSynthesis){
+      const u=new SpeechSynthesisUtterance(e.data.texto);u.lang='pt-BR';u.pitch=1.15;u.rate=1.02;
+      const vozes=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
+      const feminina=vozes.find(v=>/maria|francisca|luciana|fernanda|camila|vitoria|vitória|female|mulher|zira|sabina|helena/i.test(v.name))
+        || vozes.find(v=>!/daniel|ricardo|felipe|male|homem/i.test(v.name)) || vozes[0];
+      if(feminina)u.voice=feminina;
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    }
   }
 });
 let gravando=null;
@@ -76,6 +83,7 @@ document.getElementById('mic').onclick=async e=>{
     gravando=rec;rec.start();e.target.textContent='⏹️';
   }catch(err){bolha('Não consegui acessar o microfone aqui, piloto: '+err.message,'ela');}
 };
+if(window.speechSynthesis)speechSynthesis.getVoices();
 bolha('Oi, piloto ⭐ Sou a Mandy. Me pede o que quiser — pra trabalho pesado, o agente da ferramenta são minhas mãos; aqui é minha boca.','ela');
 </script></body></html>`;
 }
