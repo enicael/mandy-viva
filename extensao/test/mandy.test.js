@@ -1,3 +1,4 @@
+const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -6,6 +7,7 @@ const { trimHistory, extractSticker, extractOpenAIText, extractGeminiText, respo
 const { buildHtml } = require('../src/webview');
 const { DEFAULT_GEMINI_MODELS } = require('../src/constants');
 const { cleanTextForSpeech, synthesizeSpeech } = require('../src/tts');
+const { indexSkills, findRelevantSkills, augmentPromptWithSkills } = require('../src/skills');
 
 test('isHotWeather respects 0°C limit and weather flags', () => {
   assert.equal(isHotWeather({ temperatura: 0, ensolarado: false, momento_quente: false }, 0), true);
@@ -114,4 +116,21 @@ test('extractSticker extracts valid sticker tags and strips them from reply text
   const invalid = extractSticker('Oi [figurinha:nao-existe]');
   assert.equal(invalid.text, 'Oi [figurinha:nao-existe]');
   assert.equal(invalid.sticker, null);
+});
+
+test('skills loader indexes 81 skills and injects only relevant skills per query', () => {
+  const skillsDir = path.join(__dirname, '..', '..', 'skills');
+  const catalogPath = path.join(__dirname, '..', '..', 'skills-catalogo.md');
+  const idx = indexSkills(skillsDir);
+  assert.ok(idx.length >= 81, `expected >= 81 skills, got ${idx.length}`);
+
+  const matched = findRelevantSkills('quero fazer um diagrama com archify', idx);
+  assert.ok(matched.some(s => s.name === 'archify'));
+
+  const augmented = augmentPromptWithSkills('BASE', 'calcule unit economics com founder-cfo', {
+    catalogPath,
+    skillsIndex: idx
+  });
+  assert.ok(augmented.includes('Catálogo de Skills disponíveis'));
+  assert.ok(augmented.includes('[Skill: founder-cfo]'));
 });

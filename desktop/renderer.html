@@ -461,6 +461,14 @@
       <button id="btn-fresco" class="btn-sec" type="button">🌤️ Modo Fresco</button>
     </div>
 
+    <div class="sec-title">Atualizações (GitHub)</div>
+    <div class="row-2" style="align-items:center">
+      <div id="upd-version" style="font-size:11.5px;color:var(--muted)">Versão atual: v1.0.3</div>
+      <button id="btn-check-upd" class="btn-sec" type="button">🔄 Verificar atualização</button>
+    </div>
+    <div id="upd-status" style="font-size:11.5px;color:var(--muted);min-height:16px"></div>
+    <button id="btn-install-upd" class="btn-primary" type="button" style="display:none">⬇️ Baixar e atualizar agora</button>
+
     <div class="drawer-footer">
       <button id="btn-cancel-cfg" class="btn-sec" type="button">Fechar</button>
       <button id="btn-save-cfg" class="btn-primary" type="button">Salvar Configurações</button>
@@ -775,6 +783,49 @@ document.getElementById('btn-save-cfg').onclick = async () => {
   drawer.classList.remove('open');
 };
 
+let pendingUpdateInfo = null;
+const updVersionEl = document.getElementById('upd-version');
+const updStatusEl = document.getElementById('upd-status');
+const checkUpdBtn = document.getElementById('btn-check-upd');
+const installUpdBtn = document.getElementById('btn-install-upd');
+
+checkUpdBtn.onclick = async () => {
+  checkUpdBtn.disabled = true;
+  updStatusEl.textContent = 'Verificando no GitHub...';
+  installUpdBtn.style.display = 'none';
+  const res = await api.checkUpdate();
+  checkUpdBtn.disabled = false;
+  if (!res.ok) {
+    updStatusEl.textContent = 'Erro ao verificar: ' + res.error;
+    return;
+  }
+  if (!res.hasUpdate) {
+    updStatusEl.textContent = 'Você já está na versão mais recente (v' + res.currentVersion + ') ⭐';
+    return;
+  }
+  pendingUpdateInfo = res;
+  updStatusEl.textContent = 'Nova versão disponível: v' + res.latestVersion + '!';
+  installUpdBtn.style.display = 'block';
+  installUpdBtn.textContent = res.downloadUrl ? ('⬇️ Baixar e atualizar para v' + res.latestVersion) : '🌐 Abrir página de Releases';
+};
+
+installUpdBtn.onclick = async () => {
+  if (!pendingUpdateInfo) return;
+  installUpdBtn.disabled = true;
+  updStatusEl.textContent = 'Baixando atualização...';
+  const res = await api.installUpdate(pendingUpdateInfo);
+  if (!res.ok) {
+    installUpdBtn.disabled = false;
+    updStatusEl.textContent = res.error;
+  } else {
+    updStatusEl.textContent = 'Atualizando e reiniciando a Mandy...';
+  }
+};
+
+api.onUpdateProgress(({ percent }) => {
+  updStatusEl.textContent = 'Baixando atualização... ' + percent + '%';
+});
+
 api.onEstado(data => {
   if (typeof data.limite === 'number') LIMITE = data.limite;
   atual = { ...atual, ...data };
@@ -783,6 +834,7 @@ api.onEstado(data => {
 
 (async () => {
   const init = await api.getInit();
+  if (init.appVersion) updVersionEl.textContent = 'Versão atual: v' + init.appVersion;
   MEDIA_BASE = init.mediaBaseUrl;
   buildMediaMaps(MEDIA_BASE);
   if (init.estado) {

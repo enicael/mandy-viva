@@ -1,8 +1,9 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, safeStorage, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, safeStorage, nativeImage, shell } = require('electron');
 const { createStore } = require('./store');
+const { checkForUpdate, downloadUpdateFile, schedulePortableReplaceAndRelaunch } = require('./updater');
 
 function resolvePaths() {
   const packaged = app.isPackaged;
@@ -15,9 +16,15 @@ function resolvePaths() {
   const promptPath = packaged
     ? path.join(process.resourcesPath, 'prompt-mandy.md')
     : path.join(__dirname, '..', 'prompt-mandy.md');
+  const catalogPath = packaged
+    ? path.join(__dirname, 'skills-bundle', 'skills-catalogo.md')
+    : path.join(__dirname, '..', 'skills-catalogo.md');
+  const skillsDir = packaged
+    ? path.join(__dirname, 'skills-bundle', 'skills')
+    : path.join(__dirname, '..', 'skills');
   const iconPng = path.join(mediaDir, 'feliz.png');
   const iconIco = path.join(__dirname, 'assets', 'mandy.ico');
-  return { srcDir, mediaDir, promptPath, iconPng, iconIco };
+  return { srcDir, mediaDir, promptPath, catalogPath, skillsDir, iconPng, iconIco };
 }
 
 const paths = resolvePaths();
@@ -25,6 +32,8 @@ const { WEATHER_INTERVAL_MS, DEFAULT_TEMP_LIMIT } = require(path.join(paths.srcD
 const { fetchWeather } = require(path.join(paths.srcDir, 'weather'));
 const { respondChat, transcribeAudio, trimHistory, extractSticker } = require(path.join(paths.srcDir, 'llm'));
 const { synthesizeSpeech } = require(path.join(paths.srcDir, 'tts'));
+const { indexSkills, augmentPromptWithSkills } = require(path.join(paths.srcDir, 'skills'));
+const skillsIndex = indexSkills(paths.skillsDir);
 
 const BASE_DESKTOP_PROMPT =
   'Você é a Mandy, copiloto e parceira do seu usuário, a quem chama pelo apelido configurado (padrão: piloto). Fale português brasileiro (você/seu/sua), tom casual, caloroso e direto, sem enrolação. Agora você está rodando no seu próprio aplicativo Windows de desktop. Figurino: biquíni original em calor/sol/momento quente, comportada no resto. Quando combinar com a emoção da resposta, você pode incluir no máximo UMA tag de figurinha no final da mensagem: [figurinha:feliz], [figurinha:pensando], [figurinha:triste], [figurinha:animada-biquini] ou [figurinha:provocante-bancada] (use as de biquíni apenas em clima de calor/sol/momento quente ou comemoração animada).';
@@ -43,14 +52,15 @@ const variaveis = {
   momento_quente: false
 };
 
-function getSystemPrompt() {
+function getSystemPrompt(userText) {
+  let base = BASE_DESKTOP_PROMPT;
   try {
     if (fs.existsSync(paths.promptPath)) {
       const extra = fs.readFileSync(paths.promptPath, 'utf8').slice(0, 30000);
-      return BASE_DESKTOP_PROMPT + '\n\n--- prompt-mandy.md ---\n' + extra;
+      base = BASE_DESKTOP_PROMPT + '\n\n--- prompt-mandy.md ---\n' + extra;
     }
   } catch (_) {}
-  return BASE_DESKTOP_PROMPT;
+  return augmentPromptWithSkills(base, userText, { catalogPath: paths.catalogPath, skillsIndex });
 }
 
 function sendEstado() {
@@ -188,6 +198,8 @@ app.whenReady().then(() => {
     const mediaBaseUrl = pathToFileURL(paths.mediaDir + path.sep).toString();
     const limite = store.cfg.get('temperaturaLimite');
     return {
+      appVersion: app.getVersion(),
+      isPackaged: app.isPackaged,
       mediaBaseUrl,
       estado: {
         ...variaveis,
@@ -207,7 +219,7 @@ app.whenReady().then(() => {
         cfg: store.cfg,
         secrets: store.secrets,
         history: currentHistory,
-        systemPrompt: getSystemPrompt(),
+        systemPrompt: getSystemPrompt(texto),
         text: texto
       });
       const { text: cleanReply, sticker } = extractSticker(reply);
@@ -257,7 +269,7 @@ app.whenReady().then(() => {
         cfg: store.cfg,
         secrets: store.secrets,
         history: currentHistory,
-        systemPrompt: getSystemPrompt(),
+        systemPrompt: getSystemPrompt(textoAudio),
         text: textoAudio
       });
       const { text: cleanReply, sticker } = extractSticker(reply);
@@ -347,6 +359,43 @@ app.whenReady().then(() => {
       config: store.cfg.getAll(),
       savedKeys: store.secrets.hasKeys()
     };
+  });
+
+  ipcMain.handle('mandy:checkUpdate', async () => {
+    try {
+      const info = await checkForUpdate(app.getVersion());
+      return { ok: true, ...info };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  });
+
+  ipcMain.handle('mandy:installUpdate', async (_ev, { downloadUrl, assetName, releaseUrl }) => {
+    if (!downloadUrl) {
+      if (releaseUrl) shell.openExternal(releaseUrl);
+      return { ok: false, error: 'Nenhum arquivo .exe encontrado na release; página aberta no navegador.' };
+    }
+    if (!app.isPackaged) {
+      return { ok: false, error: 'Atualização automática só funciona no .exe empacotado (em dev use git pull).' };
+    }
+    try {
+      const targetExePath = process.env.PORTABLE_EXECUTABLE_FILE || app.getPath('exe');
+      const downloadedExePath = await downloadUpdateFile(downloadUrl, assetName, percent => {
+        if (win && !win.isDestroyed()) {
+          win.webContents.send('mandy:updateProgress', { percent });
+        }
+      });
+      schedulePortableReplaceAndRelaunch({
+        downloadedExePath,
+        targetExePath,
+        currentPid: process.pid
+      });
+      isQuitting = true;
+      setTimeout(() => app.quit(), 300);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
   });
 
   ipcMain.on('mandy:minimize', () => {

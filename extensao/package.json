@@ -242,10 +242,11 @@
   "name": "mandy-viva",
   "publisher": "mandy-viva",
   "repository": "https://github.com/enicael/mandy-viva",
-  "version": "0.10.3",
+  "version": "0.11.0",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "package": "npx @vscode/vsce package"
+    "sync-skills": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('skills-bundle',{recursive:true,force:true});fs.mkdirSync(p.join('skills-bundle','skills'),{recursive:true});const cat=p.join('..','skills-catalogo.md');if(fs.existsSync(cat))fs.copyFileSync(cat,p.join('skills-bundle','skills-catalogo.md'));const sdir=p.join('..','skills');if(fs.existsSync(sdir)){for(const d of fs.readdirSync(sdir,{withFileTypes:true})){if(!d.isDirectory())continue;const f=p.join(sdir,d.name,'SKILL.md');if(fs.existsSync(f)){fs.mkdirSync(p.join('skills-bundle','skills',d.name),{recursive:true});fs.copyFileSync(f,p.join('skills-bundle','skills',d.name,'SKILL.md'));}}}\"",
+    "package": "npm run sync-skills && npx @vscode/vsce package"
   },
   "icon": "media/feliz.png",
   "dependencies": {

@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const vscode = require('vscode');
 const {
   STATES,
@@ -7,6 +9,7 @@ const {
 } = require('./src/constants');
 const { fetchWeather } = require('./src/weather');
 const { buildSystemPrompt, respondChat, transcribeAudio, trimHistory, extractSticker } = require('./src/llm');
+const { indexSkills, augmentPromptWithSkills } = require('./src/skills');
 const { synthesizeSpeech } = require('./src/tts');
 const { ensureFreeLLMAPI, installFreeLLMAPI } = require('./src/freellmapi');
 const { buildHtml } = require('./src/webview');
@@ -71,6 +74,15 @@ async function atualizarClima() {
 
 function activate(context) {
   let historico = trimHistory(context.globalState.get(HISTORY_KEY, []));
+  const bundledDir = path.join(context.extensionPath, 'skills-bundle');
+  const devRoot = path.join(context.extensionPath, '..');
+  const catalogPath = fs.existsSync(path.join(bundledDir, 'skills-catalogo.md'))
+    ? path.join(bundledDir, 'skills-catalogo.md')
+    : path.join(devRoot, 'skills-catalogo.md');
+  const skillsDir = fs.existsSync(path.join(bundledDir, 'skills'))
+    ? path.join(bundledDir, 'skills')
+    : path.join(devRoot, 'skills');
+  const skillsIndex = indexSkills(skillsDir);
 
   const salvarHistorico = async novo => {
     historico = trimHistory(novo);
@@ -115,7 +127,8 @@ function activate(context) {
                 base64: msg.base64,
                 mime: msg.mime
               });
-              const systemPrompt = await buildSystemPrompt(vscode.workspace, vscode);
+              const basePrompt = await buildSystemPrompt(vscode.workspace, vscode);
+              const systemPrompt = augmentPromptWithSkills(basePrompt, textoAudio, { catalogPath, skillsIndex });
               const { reply, history } = await respondChat({
                 cfg,
                 secrets: context.secrets,
@@ -159,7 +172,8 @@ function activate(context) {
             setEstado('working');
             try {
               const cfg = vscode.workspace.getConfiguration('mandy');
-              const systemPrompt = await buildSystemPrompt(vscode.workspace, vscode);
+              const basePrompt = await buildSystemPrompt(vscode.workspace, vscode);
+              const systemPrompt = augmentPromptWithSkills(basePrompt, msg.texto, { catalogPath, skillsIndex });
               const { reply, history } = await respondChat({
                 cfg,
                 secrets: context.secrets,

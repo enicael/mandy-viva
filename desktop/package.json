@@ -1,11 +1,11 @@
 {
   "name": "mandy-viva-desktop",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "Mandy Viva — Assistente pessoal para Windows fora das IDEs",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "prebuild": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('extensao-src',{recursive:true,force:true});fs.cpSync(p.join('..','extensao','src'),'extensao-src',{recursive:true});\"",
+    "prebuild": "node -e \"const fs=require('fs'),p=require('path');fs.rmSync('extensao-src',{recursive:true,force:true});fs.cpSync(p.join('..','extensao','src'),'extensao-src',{recursive:true});fs.rmSync('skills-bundle',{recursive:true,force:true});fs.mkdirSync(p.join('skills-bundle','skills'),{recursive:true});const cat=p.join('..','skills-catalogo.md');if(fs.existsSync(cat))fs.copyFileSync(cat,p.join('skills-bundle','skills-catalogo.md'));const sdir=p.join('..','skills');if(fs.existsSync(sdir)){for(const d of fs.readdirSync(sdir,{withFileTypes:true})){if(!d.isDirectory())continue;const f=p.join(sdir,d.name,'SKILL.md');if(fs.existsSync(f)){fs.mkdirSync(p.join('skills-bundle','skills',d.name),{recursive:true});fs.copyFileSync(f,p.join('skills-bundle','skills',d.name,'SKILL.md'));}}}\"",
     "build": "electron-builder --win"
   },
   "dependencies": {
@@ -25,9 +25,11 @@
       "main.js",
       "preload.js",
       "store.js",
+      "updater.js",
       "renderer.html",
       "assets/**",
-      "extensao-src/**"
+      "extensao-src/**",
+      "skills-bundle/**"
     ],
     "extraResources": [
       {
