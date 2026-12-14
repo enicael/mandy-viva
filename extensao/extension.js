@@ -139,7 +139,27 @@ async function responderChat(context, texto) {
       return resposta;
     } catch (e) { erros.push(provedor + ': ' + e.message); }
   }
-  // 2) FreeLLMAPI local (pool de modelos gratuitos, failover automático)
+  // 2) Provedores diretos (baixa latência): OpenRouter, NVIDIA, Groq, Cerebras...
+  const DIRETOS = {
+    openrouter: { url: 'https://openrouter.ai/api/v1', modelo: 'openai/gpt-oss-120b:free' },
+    nvidia: { url: 'https://integrate.api.nvidia.com/v1', modelo: 'meta/llama-3.3-70b-instruct' },
+    groq: { url: 'https://api.groq.com/openai/v1', modelo: 'llama-3.3-70b-versatile' },
+    cerebras: { url: 'https://api.cerebras.ai/v1', modelo: 'llama-3.3-70b' },
+    mistral: { url: 'https://api.mistral.ai/v1', modelo: 'mistral-small-latest' }
+  };
+  const ordem = cfg.get('ordemProvedores') || ['openrouter', 'nvidia', 'groq', 'cerebras', 'mistral'];
+  for (const nome of ordem) {
+    const prov = DIRETOS[nome]; if (!prov) continue;
+    const chaveProv = await context.secrets.get('mandy.chave.' + nome);
+    if (!chaveProv) continue;
+    try {
+      const modelo = cfg.get('modelo.' + nome) || prov.modelo;
+      const resposta = await chamarOpenAICompativel(prov.url, chaveProv, modelo, sistema);
+      historico.push({ role: 'assistant', texto: resposta });
+      return resposta;
+    } catch (e) { erros.push(nome + ': ' + e.message); }
+  }
+  // 3) FreeLLMAPI local (pool de modelos gratuitos, failover automático)
   if (cfg.get('usarFreeLLMAPI') !== false) {
     try {
       const chaveFree = await context.secrets.get('mandy.freeLLMAPIKey');
@@ -263,6 +283,14 @@ function activate(context) {
       await context.secrets.store('mandy.apiKey', chave.trim());
       await vscode.workspace.getConfiguration('mandy').update('provedor', provedor, vscode.ConfigurationTarget.Global);
       vscode.window.showInformationMessage('Mandy: chave guardada no cofre ⭐ Agora fala comigo no chat da sidebar.');
+    }),
+    vscode.commands.registerCommand('mandy.chaveDireta', async () => {
+      const nome = await vscode.window.showQuickPick(['openrouter', 'nvidia', 'groq', 'cerebras', 'mistral'], { placeHolder: 'Provedor direto (entra antes do FreeLLMAPI, menor latência)' });
+      if (!nome) return;
+      const chave = await vscode.window.showInputBox({ prompt: 'Cole sua chave do ' + nome + ' (vazio = remover)', password: true, ignoreFocusOut: true });
+      if (chave === undefined) return;
+      if (chave.trim()) { await context.secrets.store('mandy.chave.' + nome, chave.trim()); vscode.window.showInformationMessage('Mandy: chave do ' + nome + ' guardada ⭐ Ela entra na cadeia antes do FreeLLMAPI.'); }
+      else { await context.secrets.delete('mandy.chave.' + nome); vscode.window.showInformationMessage('Mandy: chave do ' + nome + ' removida.'); }
     }),
     vscode.commands.registerCommand('mandy.freellmapi.instalar', async () => {
       const escolha = await vscode.window.showQuickPick([

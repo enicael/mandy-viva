@@ -26,6 +26,10 @@
       {
         "command": "mandy.freellmapi.instalar",
         "title": "Mandy: instalar FreeLLMAPI (pool grátis)"
+      },
+      {
+        "command": "mandy.chaveDireta",
+        "title": "Mandy: adicionar chave direta (OpenRouter/NVIDIA/Groq...)"
       }
     ],
     "configuration": {
@@ -78,6 +82,52 @@
           "type": "boolean",
           "default": true,
           "description": "Ao abrir o editor, iniciar o FreeLLMAPI automaticamente se ele estiver instalado em ~/freellmapi e não estiver rodando."
+        },
+        "mandy.ordemProvedores": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "openrouter",
+              "nvidia",
+              "groq",
+              "cerebras",
+              "mistral"
+            ]
+          },
+          "default": [
+            "openrouter",
+            "nvidia",
+            "groq",
+            "cerebras",
+            "mistral"
+          ],
+          "description": "Ordem dos provedores diretos tentados antes do FreeLLMAPI (menor latência primeiro)."
+        },
+        "mandy.modelo.openrouter": {
+          "type": "string",
+          "default": "openai/gpt-oss-120b:free",
+          "description": "Modelo do provedor direto openrouter."
+        },
+        "mandy.modelo.nvidia": {
+          "type": "string",
+          "default": "meta/llama-3.3-70b-instruct",
+          "description": "Modelo do provedor direto nvidia."
+        },
+        "mandy.modelo.groq": {
+          "type": "string",
+          "default": "llama-3.3-70b-versatile",
+          "description": "Modelo do provedor direto groq."
+        },
+        "mandy.modelo.cerebras": {
+          "type": "string",
+          "default": "llama-3.3-70b",
+          "description": "Modelo do provedor direto cerebras."
+        },
+        "mandy.modelo.mistral": {
+          "type": "string",
+          "default": "mistral-small-latest",
+          "description": "Modelo do provedor direto mistral."
         }
       },
       "title": "Mandy Viva"
@@ -109,6 +159,6 @@
   "main": "./extension.js",
   "name": "mandy-viva",
   "publisher": "mandy-viva",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "icon": "media/feliz.png"
 }
