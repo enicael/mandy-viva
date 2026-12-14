@@ -1,0 +1,4 @@
+*.vsix
+test/**
+LEIA-ME.txt
+.git*

@@ -30,6 +30,14 @@
       {
         "command": "mandy.chaveDireta",
         "title": "Mandy: adicionar chave direta (OpenRouter/NVIDIA/Groq...)"
+      },
+      {
+        "command": "mandy.limparChat",
+        "title": "Mandy: limpar histórico do chat"
+      },
+      {
+        "command": "mandy.chaveVoz",
+        "title": "Mandy: configurar voz expressiva (ElevenLabs / OpenAI)"
       }
     ],
     "configuration": {
@@ -48,15 +56,89 @@
           "type": "string",
           "enum": [
             "gemini",
-            "openai"
+            "openai",
+            "openrouter",
+            "nvidia",
+            "groq",
+            "cerebras",
+            "mistral"
           ],
           "default": "gemini",
-          "description": "Provedor do chat da Mandy."
+          "description": "Provedor principal do chat da Mandy (Google AI Studio/Gemini, OpenAI, OpenRouter, NVIDIA, Groq, Cerebras ou Mistral)."
         },
         "mandy.modelo": {
           "type": "string",
           "default": "",
-          "description": "Modelo do chat (vazio = padrão do provedor: gemini-2.0-flash ou gpt-4o-mini)."
+          "description": "Modelo preferido do provedor principal (vazio = tenta a cadeia padrão)."
+        },
+        "mandy.modelosGemini": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-3.1-flash-lite",
+            "gemini-3.8-flash"
+          ],
+          "description": "Ordem dos modelos Gemini (camada gratuita do Google AI Studio) tentados em sequência antes de pular para outro provedor."
+        },
+        "mandy.timeoutSegundos": {
+          "type": "number",
+          "default": 90,
+          "description": "Tempo máximo (em segundos) para cada requisição a um provedor antes de tentar o próximo."
+        },
+        "mandy.vozMotor": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "elevenlabs",
+            "openai",
+            "local",
+            "edge"
+          ],
+          "default": "auto",
+          "description": "Motor de voz da Mandy (auto tenta ElevenLabs → OpenAI → Local/Kokoro → Edge Thalita Neural)."
+        },
+        "mandy.vozNeural": {
+          "type": "string",
+          "enum": [
+            "pt-BR-ThalitaMultilingualNeural",
+            "pt-BR-FranciscaNeural",
+            "pt-BR-GiovannaNeural",
+            "pt-BR-LeticiaNeural",
+            "pt-BR-ManuelaNeural"
+          ],
+          "default": "pt-BR-ThalitaMultilingualNeural",
+          "description": "Voz neural feminina em português brasileiro usada no motor Edge."
+        },
+        "mandy.vozElevenLabsId": {
+          "type": "string",
+          "default": "EXAVITQu4vr4xnSDxMaL",
+          "description": "Voice ID do ElevenLabs (padrão: Sarah multilíngue)."
+        },
+        "mandy.vozOpenAI": {
+          "type": "string",
+          "enum": [
+            "coral",
+            "nova",
+            "shimmer",
+            "sage",
+            "alloy"
+          ],
+          "default": "coral",
+          "description": "Voz feminina do OpenAI gpt-4o-mini-tts."
+        },
+        "mandy.vozLocalUrl": {
+          "type": "string",
+          "default": "http://localhost:8880/v1/audio/speech",
+          "description": "Endpoint OpenAI-compatível local para TTS (ex.: Kokoro-FastAPI ou Projeto Morpheu)."
+        },
+        "mandy.vozLocalModelo": {
+          "type": "string",
+          "default": "pf_dora",
+          "description": "ID da voz no servidor TTS local (ex.: pf_dora para Kokoro PT-BR)."
         },
         "mandy.usarFreeLLMAPI": {
           "type": "boolean",
@@ -72,11 +154,6 @@
           "type": "string",
           "default": "auto",
           "description": "Modelo/rota no FreeLLMAPI (auto = roteador escolhe; ou auto:<perfil>)."
-        },
-        "mandy.apelido": {
-          "type": "string",
-          "default": "piloto",
-          "description": "Como a Mandy chama você."
         },
         "mandy.freeLLMAPIAutoIniciar": {
           "type": "boolean",
@@ -128,6 +205,11 @@
           "type": "string",
           "default": "mistral-small-latest",
           "description": "Modelo do provedor direto mistral."
+        },
+        "mandy.apelido": {
+          "type": "string",
+          "default": "piloto",
+          "description": "Como a Mandy chama você."
         }
       },
       "title": "Mandy Viva"
@@ -159,6 +241,14 @@
   "main": "./extension.js",
   "name": "mandy-viva",
   "publisher": "mandy-viva",
-  "version": "0.7.0",
-  "icon": "media/feliz.png"
+  "repository": "https://github.com/enicael/mandy-viva",
+  "version": "0.10.2",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "npx @vscode/vsce package"
+  },
+  "icon": "media/feliz.png",
+  "dependencies": {
+    "msedge-tts": "^2.1.1"
+  }
 }
