@@ -109,6 +109,6 @@
   "main": "./extension.js",
   "name": "mandy-viva",
   "publisher": "mandy-viva",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "icon": "media/feliz.png"
 }

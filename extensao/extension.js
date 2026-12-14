@@ -28,7 +28,7 @@ function html(webview, extUri) {
 .palco{width:min(300px,88vw);aspect-ratio:1;border-radius:50%;overflow:hidden;border:4px solid #ff50b4;box-shadow:0 0 32px #ff50b466;background:#fff}
 video,img{width:100%;height:100%;object-fit:cover}#rotulo{opacity:.9;text-align:center}#chat{width:100%;max-height:38vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}.msg{padding:7px 10px;border-radius:12px;max-width:88%;white-space:pre-wrap;word-break:break-word}.eu{align-self:flex-end;background:#ff50b4;color:#fff}.ela{align-self:flex-start;background:#26263d}#linha{display:flex;gap:6px;width:100%}#texto{flex:1;background:#1c1c33;color:#fff;border:1px solid #ff50b4;border-radius:999px;padding:8px 12px}#enviar,#voz{background:#ff50b4;color:#fff;border:0;border-radius:999px;padding:8px 12px;cursor:pointer}</style></head>
 <body><div class="palco"><video id="v" autoplay muted loop playsinline></video><img id="f" style="display:none" alt="Mandy"></div>
-<div id="rotulo">Mandy</div><div id="chat"></div><div id="linha"><input id="texto" placeholder="Fala comigo, piloto..."><button id="voz" title="Responder por voz">🔊</button><button id="enviar">Enviar</button></div>
+<div id="rotulo">Mandy</div><div id="chat"></div><div id="linha"><input id="texto" placeholder="Fala comigo, piloto..."><button id="mic" title="Falar por áudio">🎤</button><button id="voz" title="Responder por voz">🔊</button><button id="enviar">Enviar</button></div>
 <script>
 const LIMITE=${limite};
 const ESTADOS={idle:'${uri('idle.mp4')}',working:'${uri('working.mp4')}',making_something:'${uri('making.mp4')}',milestone_level_up:'${uri('celebrando.mp4')}',waking:'${uri('waking.mp4')}',connecting:'${uri('idle.mp4')}',waiting_for_subagents:'${uri('working.mp4')}'};
@@ -57,6 +57,25 @@ window.addEventListener('message',e=>{
     if(falar&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(e.data.texto);u.lang='pt-BR';speechSynthesis.speak(u);}
   }
 });
+let gravando=null;
+document.getElementById('mic').onclick=async e=>{
+  if(gravando){gravando.stop();return;}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const rec=new MediaRecorder(stream);const partes=[];
+    rec.ondataavailable=ev=>partes.push(ev.data);
+    rec.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop());gravando=null;e.target.textContent='🎤';
+      const blob=new Blob(partes,{type:rec.mimeType||'audio/webm'});
+      const buf=await blob.arrayBuffer();
+      let bin='';const bytes=new Uint8Array(buf);
+      for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+      bolha('🎤 áudio enviado','eu');bolha('...','ela').id='pensando';
+      vscodeApi.postMessage({type:'mandy-audio',base64:btoa(bin),mime:blob.type});
+    };
+    gravando=rec;rec.start();e.target.textContent='⏹️';
+  }catch(err){bolha('Não consegui acessar o microfone aqui, piloto: '+err.message,'ela');}
+};
 bolha('Oi, piloto ⭐ Sou a Mandy. Me pede o que quiser — pra trabalho pesado, o agente da ferramenta são minhas mãos; aqui é minha boca.','ela');
 </script></body></html>`;
 }
@@ -146,6 +165,44 @@ async function garantirFreeLLMAPI(context) {
   vscode.window.showInformationMessage('Mandy: liguei o FreeLLMAPI pra você ⭐ (pool grátis em localhost:3001)');
 }
 
+async function transcreverAudio(context, base64, mime) {
+  const cfg = vscode.workspace.getConfiguration('mandy');
+  const erros = [];
+  // 1) FreeLLMAPI /v1/audio/transcriptions (pool grátis)
+  try {
+    const chaveFree = await context.secrets.get('mandy.freeLLMAPIKey');
+    for (const url of [cfg.get('freeLLMAPIUrl') || 'http://localhost:3001/v1', 'http://localhost:31415/v1']) {
+      try {
+        const form = new FormData();
+        form.append('file', new Blob([Buffer.from(base64, 'base64')], { type: mime || 'audio/webm' }), 'audio.webm');
+        form.append('model', 'auto');
+        const r = await fetch(url.replace(/\/$/, '') + '/audio/transcriptions', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + (chaveFree || 'freellmapi') }, body: form
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+        if (j.text) return j.text;
+      } catch (e) { erros.push(e.message); }
+    }
+  } catch (e) { erros.push(e.message); }
+  // 2) Gemini direto com a chave principal
+  const chave = await context.secrets.get('mandy.apiKey');
+  if (chave && (cfg.get('provedor') || 'gemini') === 'gemini') {
+    const modelo = cfg.get('modelo') || 'gemini-3.8-flash';
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [
+        { text: 'Transcreva este áudio em português, só a transcrição, sem comentários.' },
+        { inlineData: { mimeType: mime || 'audio/webm', data: base64 } }
+      ] }] })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+    return j.candidates[0].content.parts.map(x => x.text).join('').trim();
+  }
+  throw new Error(erros.join(' | ') || 'sem provedor de transcrição');
+}
+
 function activate(context) {
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('mandy.viva', {
     resolveWebviewView(webviewView) {
@@ -153,6 +210,19 @@ function activate(context) {
       webviewView.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')] };
       webviewView.webview.html = html(webviewView.webview, context.extensionUri);
       webviewView.webview.onDidReceiveMessage(async msg => {
+        if (msg.type === 'mandy-audio') {
+          setEstado('working');
+          try {
+            const textoAudio = await transcreverAudio(context, msg.base64, msg.mime);
+            const resposta = await responderChat(context, textoAudio);
+            webviewView.webview.postMessage({ type: 'mandy-resposta', texto: '🎤 "' + textoAudio + '"\n\n' + resposta });
+            setEstado('milestone_level_up'); setTimeout(() => setEstado('idle'), 3000);
+          } catch (e) {
+            webviewView.webview.postMessage({ type: 'mandy-resposta', texto: 'Não consegui ouvir seu áudio, piloto: ' + e.message });
+            setEstado('idle');
+          }
+          return;
+        }
         if (msg.type !== 'mandy-chat') return;
         setEstado('working');
         try {
