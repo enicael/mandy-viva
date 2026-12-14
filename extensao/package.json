@@ -1,0 +1,109 @@
+{
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "mandy.estado",
+        "title": "Mandy: definir estado"
+      },
+      {
+        "command": "mandy.calor",
+        "title": "Mandy: dia de calor (biquíni)"
+      },
+      {
+        "command": "mandy.fresco",
+        "title": "Mandy: dia fresco (comportada)"
+      },
+      {
+        "command": "mandy.chave",
+        "title": "Mandy: configurar chave de API"
+      },
+      {
+        "command": "mandy.freellmapi.instalar",
+        "title": "Mandy: instalar FreeLLMAPI (pool grátis)"
+      }
+    ],
+    "configuration": {
+      "properties": {
+        "mandy.cidadeClima": {
+          "default": "São Paulo",
+          "description": "Cidade para consultar o clima e decidir o figurino.",
+          "type": "string"
+        },
+        "mandy.temperaturaLimite": {
+          "default": 28,
+          "description": "Temperatura (°C) a partir da qual a Mandy usa o biquíni original.",
+          "type": "number"
+        },
+        "mandy.provedor": {
+          "type": "string",
+          "enum": [
+            "gemini",
+            "openai"
+          ],
+          "default": "gemini",
+          "description": "Provedor do chat da Mandy."
+        },
+        "mandy.modelo": {
+          "type": "string",
+          "default": "",
+          "description": "Modelo do chat (vazio = padrão do provedor: gemini-2.0-flash ou gpt-4o-mini)."
+        },
+        "mandy.usarFreeLLMAPI": {
+          "type": "boolean",
+          "default": true,
+          "description": "Se o provedor principal falhar (ou não houver chave), usar o FreeLLMAPI local automaticamente."
+        },
+        "mandy.freeLLMAPIUrl": {
+          "type": "string",
+          "default": "http://localhost:3001/v1",
+          "description": "URL do FreeLLMAPI (OpenAI-compatível)."
+        },
+        "mandy.freeLLMAPIModelo": {
+          "type": "string",
+          "default": "auto",
+          "description": "Modelo/rota no FreeLLMAPI (auto = roteador escolhe; ou auto:<perfil>)."
+        },
+        "mandy.apelido": {
+          "type": "string",
+          "default": "piloto",
+          "description": "Como a Mandy chama você."
+        }
+      },
+      "title": "Mandy Viva"
+    },
+    "views": {
+      "mandy": [
+        {
+          "id": "mandy.viva",
+          "name": "Mandy Viva",
+          "type": "webview"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "icon": "media/icone.svg",
+          "id": "mandy",
+          "title": "Mandy"
+        }
+      ]
+    }
+  },
+  "description": "Avatar animado da Mandy na sidebar: estados, figurino por clima (biquíni no calor), sua copiloto em todo lugar.",
+  "displayName": "Mandy Viva ⭐",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "name": "mandy-viva",
+  "publisher": "mandy-viva",
+  "version": "0.4.1",
+  "icon": "media/feliz.png"
+}

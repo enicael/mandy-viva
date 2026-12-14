@@ -1,0 +1,22 @@
+MANDY VIVA — protótipo de avatar animado para Antigravity / Codex / qualquer ferramenta
+
+O que é necessário (3 peças):
+1. ASSETS de animação por estado — já vão aqui em assets/: idle, working, making_something, milestone_level_up (celebrando), waking (+ connecting/waiting reutilizam idle/working). São os vídeos reais do avatar dela.
+2. UM RENDERIZADOR — index.html: mostra o vídeo em círculo neon e troca de estado. Funciona em qualquer webview (extensão de VS Code/Antigravity, janela Electron/Tauri, ou navegador).
+3. UMA PONTE DE EVENTOS — quem avisa o estado:
+   - postMessage: a extensão manda {type:'mandy-estado', estado:'working'}
+   - ou estado.json: um hook/script escreve {"estado":"working"} e a página lê a cada 1s.
+
+Mapeamento sugerido de eventos do agente -> estado:
+- sessão abriu / acordando .... waking
+- pensando / lendo arquivos ... working
+- escrevendo código / build ... making_something
+- esperando subagente/teste ... waiting_for_subagents
+- tarefa concluída / sucesso .. milestone_level_up
+- erro / bloqueado ............ idle (ou gerar estado 'triste')
+- parado esperando você ....... idle
+
+Como testar agora: abra index.html no navegador e clique nos botões de estado.
+Como virar produto: empacotar index.html+assets numa extensão de VS Code (webview na sidebar) — Antigravity é baseado em VS Code, então a mesma extensão serve nos dois; no Codex (CLI/app), rodar como janelinha flutuante (Electron/Tauri) lendo estado.json escrito por hooks.
+
+Próximos passos possíveis: fundo transparente (WebM com alpha), lip-sync com TTS, estados novos (triste, pensando, biquíni no calor), clique nela pra falar.

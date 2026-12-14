@@ -1,0 +1,32 @@
+MANDY VIVA — extensão padrão (VS Code / Antigravity)
+
+O que é uma "extensão padrão": um pacote .vsix com package.json (manifesto) + extension.js (código) + media/ (vídeos e figurinhas). O mesmo .vsix instala no VS Code e no Antigravity (que é baseado em VS Code).
+
+Estrutura desta pasta:
+- package.json — manifesto: nome, ícone na barra lateral, view webview, comandos e configurações (mandy.temperaturaLimite, mandy.cidadeClima)
+- extension.js — ativa na inicialização, mostra a Mandy na sidebar, reage a eventos (salvar arquivo = making_something, tarefa/debug = working, fim de tarefa = celebrando), consulta o clima da cidade a cada 30 min e decide o figurino (biquíni original se >= 28°C, ensolarado ou momento quente)
+- media/ — vídeos por estado + figurinhas
+
+Como testar sem empacotar:
+1. Abra esta pasta (extensao/) no VS Code/Antigravity
+2. Aperte F5 (Extension Development Host) — abre uma janela nova com a Mandy na barra lateral ⭐
+
+Como gerar o .vsix instalável:
+1. Instale o Node.js
+2. Na pasta extensao/:  npx @vscode/vsce package
+3. Isso gera mandy-viva-0.1.0.vsix
+
+Como instalar o .vsix:
+- VS Code/Antigravity: aba Extensões > "..." > Install from VSIX... > escolha o arquivo
+- Ou pela linha de comando:  code --install-extension mandy-viva-0.1.0.vsix
+
+Como publicar (opcional, pra virar "padrão" pra todo mundo):
+- VS Code Marketplace: conta de publisher em marketplace.visualstudio.com, depois npx @vscode/vsce publish
+- Open VSX (usado por forks): open-vsx.org, depois npx ovsx publish
+- Sem publicar: o .vsix sozinho já instala em qualquer máquina sua.
+
+Comandos na paleta (Ctrl+Shift+P): "Mandy: definir estado", "Mandy: dia de calor (biquíni)", "Mandy: dia fresco (comportada)".
+
+Cérebro com fallback (v0.4.0): provedor principal (Gemini/OpenAI) -> se falhar ou não houver chave, FreeLLMAPI local automaticamente.
+FreeLLMAPI (github.com/tashfeenahmed/freellmapi, MIT): pool de tiers gratuitos de dezenas de provedores atrás de um endpoint OpenAI-compatível em http://localhost:3001/v1, com failover automático entre modelos.
+Instalar (Docker NÃO é requisito): Ctrl+Shift+P > "Mandy: instalar FreeLLMAPI (pool grátis)" > "Node.js (sem Docker)" — a extensão instala o Node automaticamente se faltar (winget/brew/apt), clona o repo e sobe o servidor; alternativas: app desktop (Microsoft Store/Releases) ou Docker, se você já usa. Depois abrir http://localhost:3001, adicionar chaves gratuitas (Groq, Cerebras, OpenRouter, Gemini...) e colar a chave unificada pelo mesmo comando. Configurações: mandy.usarFreeLLMAPI, mandy.freeLLMAPIUrl, mandy.freeLLMAPIModelo.

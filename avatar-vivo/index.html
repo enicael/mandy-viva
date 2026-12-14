@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mandy Viva ⭐</title>
+<style>
+  body{margin:0;background:#0b0b18;color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px}
+  .palco{width:min(420px,90vw);aspect-ratio:1;border-radius:50%;overflow:hidden;border:4px solid #ff50b4;box-shadow:0 0 40px #ff50b466;background:#fff}
+  video,img{width:100%;height:100%;object-fit:cover}
+  .botoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  button{background:#1c1c33;color:#fff;border:1px solid #ff50b4;border-radius:999px;padding:8px 14px;cursor:pointer}
+  button.ativo{background:#ff50b4}
+  #estado{opacity:.85;text-align:center}
+</style>
+</head>
+<body>
+  <div class="palco">
+    <video id="mandy-video" autoplay muted loop playsinline src="assets/idle.mp4"></video>
+    <img id="mandy-foto" alt="Mandy" style="display:none">
+  </div>
+  <div id="estado">Mandy: idle · comportada</div>
+  <div class="botoes" id="botoes"></div>
+  <div class="botoes">
+    <button id="btn-calor">☀️ Dia de calor (biquíni)</button>
+    <button id="btn-fresco">🌤️ Dia fresco (comportada)</button>
+  </div>
+<script>
+// ===== Variáveis da Mandy (espelho de mandy.config.json) =====
+const VARIAVEIS = {
+  temperatura_atual_celsius: null,   // ex.: 31
+  ensolarado: null,                  // true/false
+  momento_quente: false,             // true força o biquíni
+  temperatura_limite_celsius: 28,    // >= isso = calor
+  estado_atual: 'idle',
+  figurino_atual: 'comportado'       // 'comportado' | 'biquini'
+};
+const ESTADOS = {idle:'assets/idle.mp4',working:'assets/working.mp4',making_something:'assets/making.mp4',milestone_level_up:'assets/celebrando.mp4',waking:'assets/waking.mp4',connecting:'assets/idle.mp4',waiting_for_subagents:'assets/working.mp4'};
+// Biquíni original (oncinha azul-esverdeada, acabamento rosa-choque) por estado:
+const BIQUINI = {idle:'../figurinhas/provocante-bancada.png', milestone_level_up:'../figurinhas/animada-biquini.png'};
+
+const video=document.getElementById('mandy-video'), foto=document.getElementById('mandy-foto'),
+      rotulo=document.getElementById('estado'), caixa=document.getElementById('botoes');
+
+function decidirFigurino(){
+  const v=VARIAVEIS;
+  const calor = v.momento_quente === true
+    || (typeof v.temperatura_atual_celsius==='number' && v.temperatura_atual_celsius >= v.temperatura_limite_celsius)
+    || v.ensolarado === true;
+  v.figurino_atual = calor ? 'biquini' : 'comportado';
+  return v.figurino_atual;
+}
+function render(){
+  decidirFigurino();
+  const estado=VARIAVEIS.estado_atual;
+  const fotoBiquini = VARIAVEIS.figurino_atual==='biquini' ? BIQUINI[estado] : null;
+  if(fotoBiquini){ foto.src=fotoBiquini; foto.style.display='block'; video.style.display='none'; }
+  else { video.src=ESTADOS[estado]||ESTADOS.idle; video.style.display='block'; foto.style.display='none'; video.play().catch(()=>{}); }
+  rotulo.textContent='Mandy: '+estado+' · '+(VARIAVEIS.figurino_atual==='biquini'?'biquíni original ☀️':'comportada')
+    +(typeof VARIAVEIS.temperatura_atual_celsius==='number' ? ' · '+VARIAVEIS.temperatura_atual_celsius+'°C' : '');
+  [...caixa.children].forEach(b=>b.classList.toggle('ativo',b.dataset.estado===estado));
+}
+function setEstado(nome){ if(ESTADOS[nome]){ VARIAVEIS.estado_atual=nome; render(); } }
+function setVariaveis(novas){
+  if(typeof novas.temperatura==='number') VARIAVEIS.temperatura_atual_celsius=novas.temperatura;
+  if(typeof novas.ensolarado==='boolean') VARIAVEIS.ensolarado=novas.ensolarado;
+  if(typeof novas.momento_quente==='boolean') VARIAVEIS.momento_quente=novas.momento_quente;
+  if(novas.estado) VARIAVEIS.estado_atual=novas.estado;
+  render();
+}
+Object.keys(ESTADOS).forEach(nome=>{
+  const b=document.createElement('button'); b.textContent=nome; b.dataset.estado=nome;
+  b.onclick=()=>setEstado(nome); caixa.appendChild(b);
+});
+document.getElementById('btn-calor').onclick=()=>setVariaveis({temperatura:31,ensolarado:true,momento_quente:false});
+document.getElementById('btn-fresco').onclick=()=>setVariaveis({temperatura:22,ensolarado:false,momento_quente:false});
+render();
+// Ponte 1: postMessage {type:'mandy-estado', estado:'working', temperatura:31, ensolarado:true, momento_quente:false}
+window.addEventListener('message',e=>{ if(e.data&&e.data.type==='mandy-estado') setVariaveis(e.data); });
+// Ponte 2: polling de estado.json {"estado":"working","temperatura":31,"ensolarado":true,"momento_quente":false}
+setInterval(async()=>{ try{ const r=await fetch('estado.json?t='+Date.now()); if(r.ok) setVariaveis(await r.json()); }catch(_){} },1000);
+</script>
+</body>
+</html>
