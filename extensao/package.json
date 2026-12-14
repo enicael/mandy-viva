@@ -73,6 +73,11 @@
           "type": "string",
           "default": "piloto",
           "description": "Como a Mandy chama você."
+        },
+        "mandy.freeLLMAPIAutoIniciar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ao abrir o editor, iniciar o FreeLLMAPI automaticamente se ele estiver instalado em ~/freellmapi e não estiver rodando."
         }
       },
       "title": "Mandy Viva"
@@ -104,6 +109,6 @@
   "main": "./extension.js",
   "name": "mandy-viva",
   "publisher": "mandy-viva",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "icon": "media/feliz.png"
 }

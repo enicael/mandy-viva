@@ -115,9 +115,14 @@ async function responderChat(context, texto) {
   // 2) FreeLLMAPI local (pool de modelos gratuitos, failover automático)
   if (cfg.get('usarFreeLLMAPI') !== false) {
     try {
-      const url = cfg.get('freeLLMAPIUrl') || 'http://localhost:3001/v1';
       const chaveFree = await context.secrets.get('mandy.freeLLMAPIKey');
-      const resposta = await chamarOpenAICompativel(url, chaveFree, cfg.get('freeLLMAPIModelo') || 'auto', sistema);
+      const urls = [cfg.get('freeLLMAPIUrl') || 'http://localhost:3001/v1', 'http://localhost:31415/v1', 'http://127.0.0.1:3001/v1'];
+      let resposta = null, ultimoErro = null;
+      for (const url of [...new Set(urls)]) {
+        try { resposta = await chamarOpenAICompativel(url, chaveFree, cfg.get('freeLLMAPIModelo') || 'auto', sistema); break; }
+        catch (e) { ultimoErro = e; }
+      }
+      if (resposta === null) throw ultimoErro || new Error('FreeLLMAPI não respondeu');
       historico.push({ role: 'assistant', texto: resposta });
       return resposta;
     } catch (e) { erros.push('FreeLLMAPI: ' + e.message); }
@@ -125,6 +130,20 @@ async function responderChat(context, texto) {
   historico.pop();
   if (!chave && erros.length <= 1) return 'Piloto, ainda não tenho cérebro ligado: configura uma chave em "Mandy: configurar chave de API" ou instala o pool grátis em "Mandy: instalar FreeLLMAPI (pool grátis)".';
   throw new Error(erros.join(' | '));
+}
+
+async function garantirFreeLLMAPI(context) {
+  const cfg = vscode.workspace.getConfiguration('mandy');
+  if (cfg.get('usarFreeLLMAPI') === false || cfg.get('freeLLMAPIAutoIniciar') === false) return;
+  for (const url of ['http://localhost:3001/v1/models', 'http://localhost:31415/v1/models']) {
+    try { const r = await fetch(url, { signal: AbortSignal.timeout(1500) }); if (r.ok || r.status === 401) return; } catch (_) {}
+  }
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const pasta = path.join(os.homedir(), 'freellmapi');
+  if (!fs.existsSync(path.join(pasta, 'package.json'))) return; // não instalado: comando de instalação cuida
+  const terminal = vscode.window.createTerminal({ name: 'Mandy · FreeLLMAPI', cwd: pasta });
+  terminal.sendText('npm run dev');
+  vscode.window.showInformationMessage('Mandy: liguei o FreeLLMAPI pra você ⭐ (pool grátis em localhost:3001)');
 }
 
 function activate(context) {
@@ -209,6 +228,7 @@ function activate(context) {
     })
   );
   setInterval(atualizarClima, 30 * 60 * 1000);
+  garantirFreeLLMAPI(context);
 }
 function deactivate() {}
 module.exports = { activate, deactivate };
